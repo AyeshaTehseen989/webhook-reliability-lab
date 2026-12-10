@@ -93,3 +93,10 @@ chaos/      simulator.py     (the misbehaving provider + ground-truth comparison
 tests/      unit, integration and end-to-end tests
 docs/       CODE_WALKTHROUGH.md   (how each part works and why; read before interviews)
 ```
+
+## Payment Incident Copilot (AI investigator)
+
+An AI agent that investigates payments whose records disagree with the provider, explains why with evidence, and
+proposes a fix that a human approves. It can only read; every change goes through a policy check and the lab's own
+tested code. Includes a React UI, an eval harness with a rules baseline, and prompt-injection tests.
+See [docs/COPILOT.md](docs/COPILOT.md).

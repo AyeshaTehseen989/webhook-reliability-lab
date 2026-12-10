@@ -1,0 +1,2 @@
+# Only needed for the AI investigator (COPILOT_MODE=llm). The rules investigator needs nothing extra.
+anthropic>=0.40

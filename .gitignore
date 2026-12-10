@@ -8,3 +8,7 @@ venv/
 *.db-shm
 provider_state.json
 .pytest_cache/
+
+# frontend
+frontend/node_modules/
+frontend/dist/

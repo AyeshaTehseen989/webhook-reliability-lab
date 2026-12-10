@@ -14,6 +14,7 @@ from .db import init_db
 from .orders import create_order
 from .queries import get_order, list_events, list_payments, list_reconciliation_log
 from .webhook_service import handle_webhook
+from copilot.api import router as copilot_router
 
 
 @asynccontextmanager
@@ -23,6 +24,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Webhook Reliability Lab", lifespan=lifespan)
+app.include_router(copilot_router)  # Payment Incident Copilot, see docs/COPILOT.md
 
 
 class OrderIn(BaseModel):
