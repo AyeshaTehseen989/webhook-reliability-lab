@@ -65,15 +65,23 @@ def status():
 @router.get("/incidents")
 def incidents():
     latest = store.latest_by_payment()
-    out = []
-    for item in detect_incidents(_provider()):
-        out.append({**item, "investigation": latest.get(item["payment_id"])})
-    return out
+    try:
+        found = detect_incidents(_provider())
+    except FileNotFoundError:
+        # Fresh clone: the simulated provider's state file is only written once the
+        # chaos simulator or demo seeding has run. No file means no provider data
+        # yet, so there is nothing to investigate.
+        return []
+    return [{**item, "investigation": latest.get(item["payment_id"])} for item in found]
 
 
 @router.get("/payments/{payment_id}/case")
 def case(payment_id: str):
-    return case_view(payment_id, _provider())
+    try:
+        return case_view(payment_id, _provider())
+    except FileNotFoundError:
+        raise HTTPException(status_code=404,
+                            detail="No provider data yet. Load demo incidents first.")
 
 
 @router.post("/investigations")
