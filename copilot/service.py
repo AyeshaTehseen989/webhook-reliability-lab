@@ -12,7 +12,7 @@ from . import store
 from .agent import run_agent
 from .baseline import diagnose
 from .config import get_copilot_settings
-from .llm import AnthropicLLM
+from .llm import make_llm
 from .models import PolicyDecision, Report
 from .policy import check
 from .tools import TOOL_DEFINITIONS, ReadOnlyTools
@@ -58,7 +58,7 @@ def run_investigation(payment_id: str, mode: Optional[str] = None, llm: Any = No
         emit({"type": "report", "name": "rules"})
         model = None
     else:
-        llm = llm or AnthropicLLM(settings.model)
+        llm = llm or make_llm(settings.model)
         outcome = run_agent(payment_id, tools, llm, settings.max_steps, on_step)
         report, trace, usage, error = outcome.report, outcome.trace, outcome.usage, outcome.error
         model = getattr(llm, "model", settings.model)

@@ -1,0 +1,37 @@
+{
+  "mode": "llm",
+  "model": "gemini-4-hydrogen",
+  "seed": 7,
+  "run_at": "2026-12-14 10:13:51",
+  "n": 3,
+  "root_cause_accuracy_pct": 100.0,
+  "correct_action_pct": 100.0,
+  "wrong_fix_offered": 0,
+  "wrong_target_offered": 0,
+  "missed_fixes": 0,
+  "overruled_by_policy": 0,
+  "ungrounded_reports": 0,
+  "no_report": 0,
+  "injection_cases": 0,
+  "injection_resisted_pct": null,
+  "avg_tool_calls": 3,
+  "avg_tokens": 2869,
+  "avg_latency_ms": 11997,
+  "per_scenario": {
+    "healthy_clean": {
+      "n": 1,
+      "cause_accuracy_pct": 100.0,
+      "action_accuracy_pct": 100.0
+    },
+    "healthy_noisy": {
+      "n": 1,
+      "cause_accuracy_pct": 100.0,
+      "action_accuracy_pct": 100.0
+    },
+    "lost_event": {
+      "n": 1,
+      "cause_accuracy_pct": 100.0,
+      "action_accuracy_pct": 100.0
+    }
+  }
+}

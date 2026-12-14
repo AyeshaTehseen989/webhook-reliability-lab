@@ -18,7 +18,7 @@ from app.providers import get_provider
 from . import apply as apply_mod
 from . import store
 from .casefile import case_view
-from .config import get_copilot_settings
+from .config import get_copilot_settings, llm_key_available
 from .detect import detect_incidents
 from .evals.generate import seed_demo
 from .service import run_investigation
@@ -51,15 +51,15 @@ def _provider():
 def _check_mode(mode: Optional[str]) -> None:
     if mode not in (None, "rules", "llm"):
         raise HTTPException(status_code=422, detail="mode must be rules or llm")
-    if (mode or get_copilot_settings().mode) == "llm" and not os.getenv("ANTHROPIC_API_KEY"):
-        raise HTTPException(status_code=400, detail="llm mode needs ANTHROPIC_API_KEY on the server")
+    if (mode or get_copilot_settings().mode) == "llm" and not llm_key_available():
+        raise HTTPException(status_code=400, detail="llm mode needs ANTHROPIC_API_KEY or GEMINI_API_KEY on the server")
 
 
 @router.get("/status")
 def status():
     s = get_copilot_settings()
     return {"mode": s.mode, "model": s.model if s.mode == "llm" else None, "provider": s.provider,
-            "demo_enabled": s.demo_enabled, "llm_available": bool(os.getenv("ANTHROPIC_API_KEY"))}
+            "demo_enabled": s.demo_enabled, "llm_available": llm_key_available()}
 
 
 @router.get("/incidents")

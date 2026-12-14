@@ -23,7 +23,8 @@ from app.db import init_db
 from app.providers import SimulatedProvider
 
 from ..config import get_copilot_settings
-from ..llm import AnthropicLLM
+from ..llm import make_llm
+from ..config import llm_key_available
 from ..service import run_investigation
 from .generate import Label, populate, write_provider_state
 
@@ -103,17 +104,33 @@ def run(mode: str, n: int, seed: int, model: str = None, save_dir: str = None) -
     # Injected server failures are expected here; keep their stack traces out of the output.
     logging.getLogger("app.webhook_service").setLevel(logging.CRITICAL)
     settings = get_copilot_settings()
-    llm = AnthropicLLM(model or settings.model) if mode == "llm" else None
+    llm = make_llm(model or settings.model) if mode == "llm" else None
     with isolated_environment():
         labels, truth = populate(n, seed)
         write_provider_state(truth)
         provider = SimulatedProvider(os.environ["PROVIDER_STATE_FILE"])
         rows = []
+        failed = []
+        in_a_row = 0
         for label in labels:
-            record = run_investigation(label.payment_id, mode=mode, llm=llm, provider=provider)
+            try:
+                record = run_investigation(label.payment_id, mode=mode, llm=llm, provider=provider)
+            except Exception as exc:  # e.g. a 503 that survived all retries
+                failed.append(f"{label.payment_id}: {type(exc).__name__}")
+                in_a_row += 1
+                print(f"  skipped {label.payment_id}: {type(exc).__name__}: {exc}")
+                if in_a_row >= 3:
+                    print("  3 failures in a row, stopping early")
+                    break
+                continue
+            in_a_row = 0
             rows.append(score(label, record))
+        if not rows:
+            raise SystemExit("No incident completed; nothing to score. Try again later.")
+        if failed:
+            print(f"Completed {len(rows)} of {len(labels)} incidents; {len(failed)} failed: {failed}")
     result = {"mode": mode, "model": (model or settings.model) if mode == "llm" else None, "seed": seed,
-              "run_at": time.strftime("%Y-%m-%d %H:%M:%S"), **summarize(rows)}
+                            "run_at": time.strftime("%Y-%m-%d %H:%M:%S"), "failed_incidents": failed, **summarize(rows)}
     directory = save_dir or settings.results_dir
     os.makedirs(directory, exist_ok=True)
     with open(os.path.join(directory, f"results_{mode}.json"), "w", encoding="utf-8") as handle:
@@ -141,8 +158,8 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--model", default=None)
     args = parser.parse_args()
-    if args.mode == "llm" and not os.getenv("ANTHROPIC_API_KEY"):
-        raise SystemExit("Set ANTHROPIC_API_KEY first (llm mode calls the API and costs money).")
+    if args.mode == "llm" and not llm_key_available():
+        raise SystemExit("Set ANTHROPIC_API_KEY or GEMINI_API_KEY first.")
     print(as_markdown(run(args.mode, args.n, args.seed, args.model)))
 
 
