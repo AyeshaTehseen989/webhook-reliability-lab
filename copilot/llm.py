@@ -9,9 +9,9 @@ from __future__ import annotations
 import itertools
 import json
 import os
+import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
-
 
 @dataclass
 class ToolCall:
@@ -113,6 +113,8 @@ class GeminiLLM:
         # Gemini attaches a "thought signature" to each tool call and wants it sent back.
         # agent.py would drop it, so we remember it here, keyed by tool call id.
         self._extra: Dict[str, Any] = {}
+        self._last_call = 0.0
+        self.min_interval = float(os.getenv("COPILOT_MIN_INTERVAL", "13"))
 
     @staticmethod
     def _convert_tools(tools: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -174,6 +176,12 @@ class GeminiLLM:
         return out
 
     def step(self, system: str, messages: List[Dict[str, Any]], tools: List[Dict[str, Any]]) -> Turn:
+        # Pace the calls so we stay under the free tier's requests-per-minute limit.
+        wait = self.min_interval - (time.time() - self._last_call)
+        if wait > 0:
+            time.sleep(wait)
+        self._last_call = time.time()
+
         response = self.client.chat.completions.create(
             model=self.model,
             messages=self._convert_messages(system, messages),
@@ -204,8 +212,7 @@ class GeminiLLM:
         prompt = getattr(usage, "prompt_tokens", 0) or 0
         total = getattr(usage, "total_tokens", 0) or 0
         return Turn(content, calls, prompt, max(total - prompt, 0))  # output includes thinking
-
-
+    
 def make_llm(model: str):
     """Pick the right brain for the configured provider (see config.llm_provider)."""
     from .config import get_copilot_settings
